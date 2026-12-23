@@ -358,6 +358,181 @@ a:focus-visible,
   color: #173e35;
 }
 
+.cost-calculator .grid2 {
+  margin-bottom: 14px;
+}
+
+.cost-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cost-line-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.cost-line-inputs .field {
+  margin: 0;
+}
+
+.cost-result {
+  margin-top: 18px;
+}
+
+.cost-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.cost-summary > div,
+.cost-breakdown,
+.cost-line-table {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8fbf9;
+  padding: 14px;
+}
+
+.cost-summary span,
+.cost-breakdown span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.cost-summary strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--green);
+  font-size: 20px;
+}
+
+.cost-summary > div:first-child strong {
+  color: var(--orange);
+  font-size: 28px;
+}
+
+.cost-breakdown {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.cost-breakdown h3,
+.cost-line-table h3 {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+}
+
+.cost-breakdown strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 18px;
+}
+
+.cost-calendar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8fbf9;
+  padding: 14px;
+}
+
+.cost-calendar h3 {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+}
+
+.cost-calendar span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.cost-calendar strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 18px;
+}
+
+.cost-financing {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.cost-financing > div {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8fbf9;
+  padding: 14px;
+}
+
+.cost-financing span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.cost-financing strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 19px;
+}
+
+.cost-financing .municipal strong {
+  color: var(--orange);
+  font-size: 22px;
+}
+
+.cost-line-table {
+  overflow-x: auto;
+}
+
+.cost-line-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cost-line-table th,
+.cost-line-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 8px;
+  text-align: left;
+}
+
+.cost-line-table th {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 700px) {
+  .cost-summary,
+  .cost-breakdown,
+  .cost-financing,
+  .cost-calendar,
+  .cost-line-inputs {
+    grid-template-columns: 1fr;
+  }
+
+  .cost-breakdown h3,
+  .cost-line-table h3 {
+    grid-column: 1;
+  }
+}
+
 .warning {
   margin-top: 10px;
   padding: 12px;
