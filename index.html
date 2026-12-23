@@ -52,6 +52,10 @@
         🗺️ Interaktywna mapa
       </button>
 
+      <button onclick="tab('cost', this)">
+        💰 Koszt wdrożenia
+      </button>
+
       <button onclick="tab('feedback', this)">
         💬 Oceń projekt
       </button>
@@ -265,6 +269,64 @@
 
       </div>
     </section>
+    </section>
+    <section id="cost" class="view">
+      <div class="card cost-calculator">
+        <h2>Kalkulator kosztu wdrożenia komunikacji</h2>
+        <p class="muted">
+          Kalkulacja roczna na podstawie kursów, długości tras i ceny pojazdowego kilometra.
+        </p>
+
+        <div class="grid2">
+          <div class="field">
+            <label for="costYear">Rok kalkulacji</label>
+            <input id="costYear" type="number" min="2000" max="2100" step="1" value="2027" onchange="renderCostLineInputs(); calculateImplementationCost()">
+          </div>
+
+          <div class="field">
+            <label for="operatingDays">Liczba dni kursowania w roku</label>
+            <input id="operatingDays" type="number" min="1" max="366" step="1" value="253" onchange="renderCostLineInputs(); calculateImplementationCost()" oninput="calculateImplementationCost()">
+          </div>
+
+          <div class="field">
+            <label for="costPerVehicleKm">Koszt pojazdowego kilometra (PLN)</label>
+            <input id="costPerVehicleKm" type="number" min="0" step="0.01" value="6.50" oninput="calculateImplementationCost()">
+          </div>
+
+          <div class="field">
+            <label for="fixedAnnualCost">Stały koszt roczny (PLN)</label>
+            <input id="fixedAnnualCost" type="number" min="0" step="100" value="0" oninput="calculateImplementationCost()">
+          </div>
+
+          <div class="field">
+            <label for="costReserve">Rezerwa i ryzyko (%)</label>
+            <input id="costReserve" type="number" min="0" max="100" step="1" value="0" oninput="calculateImplementationCost()">
+          </div>
+
+          <div class="field">
+            <label for="externalFunding">Dofinansowanie zewnętrzne (PLN)</label>
+            <input id="externalFunding" type="number" min="0" step="100" value="1094827.14" oninput="calculateImplementationCost()">
+          </div>
+
+          <div class="field">
+            <label for="externalFundingName">Nazwa źródła zewnętrznego</label>
+            <input id="externalFundingName" type="text" value="FRPA" oninput="calculateImplementationCost()">
+          </div>
+        </div>
+
+        <div class="cost-actions">
+          <button class="btn orange" type="button" onclick="calculateImplementationCost()">
+            Oblicz koszt
+          </button>
+          <button class="btn" type="button" onclick="resetCostInputs()">
+            Przywróć kalkulację 2027
+          </button>
+        </div>
+
+        <div id="costLineInputs" class="cost-line-inputs"></div>
+
+        <div id="costResult" class="cost-result" aria-live="polite"></div>
+      </div>
     </section>
     <section id="feedback" class="view">
       <div class="card feedback-card">

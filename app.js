@@ -68,6 +68,8 @@ async function init() {
   fillStops();
   renderLines();
   renderStats();
+  renderCostLineInputs();
+  calculateImplementationCost();
   initializeSimulation();
 
   console.log("Wykryte przystanki przesiadkowe:", getTransferStops());
@@ -1529,6 +1531,208 @@ function exportFeedback() {
   a.click();
   URL.revokeObjectURL(a.href);
 }
+
+const COST_2027_KM = {
+  "61": 89372.25,
+  "62": 106280.24,
+  "63": 76552.74,
+  "64": 92737.15,
+};
+
+function isLeapYear(year) {
+  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+}
+
+function getRouteBasedAnnualLineKm(operatingDays) {
+  const routeById = byId(DATA.routeVariants, "routeVariantId");
+  const kmByLine = Object.fromEntries(DATA.lines.map((line) => [line.lineId, 0]));
+
+  DATA.physicalTrips.forEach((trip) => {
+    const route = routeById[trip.routeVariantId];
+    if (!route) return;
+    kmByLine[route.lineId] =
+      (kmByLine[route.lineId] || 0) +
+      (Number(route.totalDistanceKm) || 0) * operatingDays;
+  });
+
+  return kmByLine;
+}
+
+function renderCostLineInputs() {
+  if (!DATA || !$("costLineInputs")) return;
+
+  const operatingDays = Math.max(1, Number($("operatingDays")?.value) || 253);
+  const year = Number($("costYear")?.value) || 2027;
+  const routeKm =
+    year === 2027
+      ? COST_2027_KM
+      : getRouteBasedAnnualLineKm(operatingDays);
+
+  $("costLineInputs").innerHTML = DATA.lines
+    .map(
+      (line) => `
+        <div class="field">
+          <label for="costLineKm_${line.lineId}">
+            Linia ${line.publicNumber} ${line.name} - pojazdowo-kilometry rocznie
+          </label>
+          <input
+            id="costLineKm_${line.lineId}"
+            type="number"
+            min="0"
+            step="0.01"
+            value="${(routeKm[line.lineId] || 0).toFixed(2)}"
+            oninput="calculateImplementationCost()"
+          >
+        </div>
+      `,
+    )
+    .join("");
+}
+
+function resetCostInputs() {
+  $("costYear").value = "2027";
+  $("operatingDays").value = "253";
+  $("costPerVehicleKm").value = "6.50";
+  $("fixedAnnualCost").value = "0";
+  $("costReserve").value = "0";
+  $("externalFunding").value = "1094827.14";
+  $("externalFundingName").value = "FRPA";
+  renderCostLineInputs();
+  calculateImplementationCost();
+}
+
+function calculateImplementationCost() {
+  if (!DATA) return;
+
+  const costPerVehicleKm = Math.max(0, Number($("costPerVehicleKm")?.value) || 0);
+  const operatingDays = Math.max(1, Number($("operatingDays")?.value) || 253);
+  const fixedAnnualCost = Math.max(0, Number($("fixedAnnualCost")?.value) || 0);
+  const costReserve = Math.min(100, Math.max(0, Number($("costReserve")?.value) || 0));
+  const externalFunding = Math.max(0, Number($("externalFunding")?.value) || 0);
+  const externalFundingName = $("externalFundingName")?.value.trim() || "dofinansowanie";
+  const year = Number($("costYear")?.value) || 2027;
+
+  const lineKm = {};
+  DATA.lines.forEach((line) => {
+    const input = $("costLineKm_" + line.lineId);
+    lineKm[line.lineId] = Math.max(0, Number(input?.value) || 0);
+  });
+
+  const annualVehicleKm = Object.values(lineKm).reduce((sum, km) => sum + km, 0);
+  const dailyVehicleKm = operatingDays ? annualVehicleKm / operatingDays : 0;
+  const variableAnnualCost = annualVehicleKm * costPerVehicleKm;
+  const baseAnnualCost = variableAnnualCost + fixedAnnualCost;
+  const reserveAmount = baseAnnualCost * (costReserve / 100);
+  const totalAnnualCost = baseAnnualCost + reserveAmount;
+  const coveredByExternal = Math.min(externalFunding, totalAnnualCost);
+  const municipalCost = Math.max(0, totalAnnualCost - coveredByExternal);
+  const externalShare = totalAnnualCost ? (coveredByExternal / totalAnnualCost) * 100 : 0;
+  const municipalShare = totalAnnualCost ? (municipalCost / totalAnnualCost) * 100 : 0;
+  const tripsPerDay = DATA.physicalTrips.length;
+
+  const formatPln = (value) =>
+    new Intl.NumberFormat("pl-PL", {
+      style: "currency",
+      currency: "PLN",
+      maximumFractionDigits: 0,
+    }).format(value);
+
+  const formatKm = (value) =>
+    new Intl.NumberFormat("pl-PL", {
+      maximumFractionDigits: 0,
+    }).format(value);
+
+  const lineRows = DATA.lines
+    .map((line) => {
+      const annualKm = lineKm[line.lineId] || 0;
+      return `
+        <tr>
+          <td><span class="linebadge" style="background:${line.color}">${line.publicNumber}</span>${line.name}</td>
+          <td>${formatKm(annualKm)} km</td>
+          <td>${formatPln(annualKm * costPerVehicleKm)}</td>
+          <td>${annualKm ? ((annualKm / annualVehicleKm) * 100).toFixed(1).replace(".", ",") : "0"}%</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  const calendarRows = [
+    ["Dni kursowania", operatingDays],
+    ["Dni w roku", isLeapYear(year) ? 366 : 365],
+    ["Kursy rzeczywiste dziennie", tripsPerDay],
+    ["Pojazdowo-kilometry dziennie", formatKm(dailyVehicleKm) + " km"],
+  ]
+    .map(
+      ([label, value]) => `
+        <div>
+          <span>${label}</span>
+          <strong>${value}</strong>
+        </div>
+      `,
+    )
+    .join("");
+
+  $("costResult").innerHTML = `
+    <div class="cost-summary">
+      <div>
+        <span>Roczny koszt wdrożenia (${year})</span>
+        <strong>${formatPln(totalAnnualCost)}</strong>
+      </div>
+      <div>
+        <span>Kursy dzienne</span>
+        <strong>${tripsPerDay}</strong>
+      </div>
+      <div>
+        <span>Pojazdowo-kilometry dziennie</span>
+        <strong>${formatKm(dailyVehicleKm)} km</strong>
+      </div>
+      <div>
+        <span>Pojazdowo-kilometry rocznie</span>
+        <strong>${formatKm(annualVehicleKm)} km</strong>
+      </div>
+    </div>
+
+    <div class="cost-calendar">
+      <h3>Założenia kalendarza i ruchu</h3>
+      ${calendarRows}
+    </div>
+
+    <div class="cost-breakdown">
+      <h3>Rozliczenie kosztów</h3>
+      <div><span>Koszt zmienny</span><strong>${formatPln(variableAnnualCost)}</strong></div>
+      <div><span>Stały koszt roczny</span><strong>${formatPln(fixedAnnualCost)}</strong></div>
+      <div><span>Rezerwa i ryzyko (${costReserve}%)</span><strong>${formatPln(reserveAmount)}</strong></div>
+      <div><span>Koszt przed rezerwą</span><strong>${formatPln(baseAnnualCost)}</strong></div>
+    </div>
+
+    <div class="cost-financing">
+      <div>
+        <span>Źródło zewnętrzne: ${externalFundingName}</span>
+        <strong>${formatPln(coveredByExternal)}</strong>
+        <small>${externalShare.toFixed(1).replace(".", ",")}% całkowitego kosztu</small>
+      </div>
+      <div class="municipal">
+        <span>Koszt ponoszony z budżetu gminy</span>
+        <strong>${formatPln(municipalCost)}</strong>
+        <small>${municipalShare.toFixed(1).replace(".", ",")}% całkowitego kosztu</small>
+      </div>
+      <div>
+        <span>Pozostałe dofinansowanie do wykorzystania</span>
+        <strong>${formatPln(Math.max(0, externalFunding - coveredByExternal))}</strong>
+        <small>nieprzydzielone do tej kalkulacji</small>
+      </div>
+    </div>
+
+    <div class="cost-line-table">
+      <h3>Szczegółowy koszt według linii</h3>
+      <table>
+        <thead><tr><th>Linia</th><th>Pojazdowo-kilometry rocznie</th><th>Koszt zmienny roczny</th><th>Udział</th></tr></thead>
+        <tbody>${lineRows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
 function tab(id, btn) {
   document
     .querySelectorAll(".view")
